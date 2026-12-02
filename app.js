@@ -23,7 +23,6 @@ const I18N = {
   customHelp: ml("Tetapkan ukuran untuk demonstrasi kelas. Medan berubah mengikut alat.", "为课堂示范设置数值；项目会随工具改变。", "Set values for a class demonstration. Fields change with the tool."),
   cancel: ml("Batal", "取消", "Cancel"),
   useSettings: ml("Gunakan tetapan", "使用设置", "Use settings"),
-  howTo: ml("Cara guna", "怎样使用", "How to use"),
   stepObserve: ml("Perhatikan bentuk", "仔细观察", "Observe"),
   stepTry: ml("Gerakkan & bina", "移动与构造", "Move & build"),
   stepCheck: ml("Ukur perubahan", "测量变化", "Measure changes"),
@@ -271,7 +270,6 @@ const els = {
   title: document.querySelector("#activityTitle"),
   badge: document.querySelector("#gradeBadge"),
   challenge: document.querySelector("#challengePanel"),
-  guide: document.querySelector("#toolGuide"),
   stage: document.querySelector("#visualStage"),
   controls: document.querySelector("#controlArea"),
   summary: document.querySelector("#liveSummary"),
@@ -327,6 +325,155 @@ function beep(kind = "tap") {
   });
 }
 
+
+const guideLanguage = () => state.lang === "ms" ? "bm" : state.lang;
+const guideStepKey = () => [state.activity, state.tool?.shape].join(":");
+
+function guideNarration(id) {
+  return Object.fromEntries(["bm", "zh", "en"].map(lang => [
+    lang,
+    new URL(`assets/operation-guide/voices/${lang}/contextual/${id}.mp3`, document.baseURI).href
+  ]));
+}
+
+function geometryGuideStep(id, target, titles, bodies, narrationId = id) {
+  return {
+    id,
+    target,
+    narrationId,
+    content: {
+      bm: { title: titles.ms, body: bodies.ms },
+      zh: { title: titles.zh, body: bodies.zh },
+      en: { title: titles.en, body: bodies.en }
+    }
+  };
+}
+
+const measurementGuideCopy = {
+  shape: ml("Pilih segi empat tepat, segi empat sama atau segi tiga.", "选择长方形、正方形或三角形。", "Choose a rectangle, square, or triangle."),
+  size: ml("Gerakkan peluncur untuk mengubah saiz bentuk.", "移动滑块，改变图形的大小。", "Move the sliders to change the size of the shape.")
+};
+
+const YEAR4_GUIDE_STEPS = {
+  angleLab: [
+    geometryGuideStep("angle-presets", "#controlArea .choice-row",
+      ml("Pilih sudut", "选择角度", "Choose an angle"),
+      ml("Pilih sudut dengan menekan salah satu butang darjah. Baca nilai sudut pada rajah.", "选择一个带度数的按钮。读出图上显示的角度。", "Choose an angle using one of the degree buttons. Read the angle shown on the diagram.")
+    ),
+    geometryGuideStep("angle-handle", "#angleHandle",
+      ml("Titik kuning", "黄色圆点", "Yellow point"),
+      GUIDES.angleLab[0]
+    ),
+    geometryGuideStep("angle-read", "#angleBoard",
+      ml("Baca sudut", "读取角度", "Read the angle"),
+      GUIDES.angleLab[1]
+    ),
+    geometryGuideStep("angle-slider", "#angleRange",
+      ml("Ubah sudut", "改变角度", "Change the angle"),
+      ml("Gerakkan peluncur Sudut. Lihat bagaimana sudut pada rajah berubah.", "移动“角度”滑块。看看图上的角度怎么变。", "Move the angle slider slowly and read the angle shown on the diagram.")
+    ),
+    geometryGuideStep("angle-adjust", "#angleAdjustment",
+      ml("Laras sudut", "调整角度", "Adjust the angle"),
+      GUIDES.angleLab[2]
+    )
+  ],
+  lineLab: [
+    geometryGuideStep("line-handles", "#lineBoard",
+      ml("Seret pemegang", "拖动控制点", "Drag a handle"), GUIDES.lineLab[0]
+    ),
+    geometryGuideStep("line-angle", () => document.querySelector("#lineAngleReading") || document.querySelector("#visualStage .metric-row .metric:last-child"),
+      ml("Baca sudut terkecil", "读出较小夹角", "Read the smaller angle"), GUIDES.lineLab[1]
+    ),
+    geometryGuideStep("line-buttons", "#lineRelationshipButtons",
+      ml("Cuba butang garisan", "试试直线按钮", "Try the line buttons"), GUIDES.lineLab[2]
+    )
+  ],
+  perimeterLab: [
+    geometryGuideStep("perimeter-shape", "#controlArea .choice-row",
+      ml("Pilih bentuk", "选择图形", "Choose a shape"), measurementGuideCopy.shape
+    ),
+    geometryGuideStep("perimeter-sides", "#controlArea .range-grid",
+      ml("Ubah saiz bentuk", "改变图形大小", "Change the shape size"), measurementGuideCopy.size
+    ),
+    geometryGuideStep("perimeter-total", "#visualStage .formula-card",
+      ml("Baca perimeter", "读取周长", "Read the perimeter"),
+      ml("Baca perimeter. Perimeter ialah jumlah jarak mengelilingi bentuk.", "读出周长。周长就是绕图形一圈的总长度。", "Read the perimeter. It is the total distance around the shape.")
+    )
+  ],
+  areaLab: [
+    geometryGuideStep("area-shape", "#controlArea .choice-row",
+      ml("Pilih bentuk", "选择图形", "Choose a shape"), measurementGuideCopy.shape, "perimeter-shape"
+    ),
+    geometryGuideStep("area-dimensions", "#controlArea .range-grid",
+      ml("Ubah saiz bentuk", "改变图形大小", "Change the shape size"), measurementGuideCopy.size, "perimeter-sides"
+    ),
+    geometryGuideStep("area-result", "#visualStage .formula-card",
+      ml("Baca luas", "读取面积", "Read the area"),
+      ml("Baca luas. Luas menunjukkan saiz kawasan yang diliputi oleh bentuk.", "读出面积。面积表示图形覆盖的地方有多大。", "Read the area. Area represents how large an extent a shape covers.")
+    )
+  ],
+  volumeLab: [
+    geometryGuideStep("volume-length", "#visualStage .volume-svg",
+      ml("Kira blok sebaris", "数一排的积木", "Count one row"), GUIDES.volumeLab[0]
+    ),
+    geometryGuideStep("volume-width-height", "#visualStage .volume-svg",
+      ml("Kira blok dan lapisan", "数积木和层数", "Count blocks and layers"), GUIDES.volumeLab[1]
+    ),
+    geometryGuideStep("volume-dimensions", "#controlArea .range-grid",
+      ml("Ubah ukuran", "改变尺寸", "Change dimensions"),
+      ml("Gerakkan peluncur Panjang, Lebar dan Tinggi untuk mengubah saiz model blok.", "移动“长”“宽”和“高”滑块，改变积木模型的大小。", "Move the Length, Width, and Height sliders to change the size of the block model.")
+    ),
+    geometryGuideStep("volume-total", "#liveSummary",
+      ml("Kira isi padu", "计算体积", "Find the volume"), GUIDES.volumeLab[2]
+    )
+  ]
+};
+
+let operationGuide;
+let configuredGuideKey;
+
+function getActivityGuideSteps() {
+  return (YEAR4_GUIDE_STEPS[state.activity] || [])
+    .map(({ narrationId, ...step }) => ({ ...step, narration: guideNarration(narrationId) }));
+}
+
+function refreshOperationGuideSteps() {
+  const key = guideStepKey();
+  if (!operationGuide || configuredGuideKey === key) return;
+  operationGuide.close("activity-changed");
+  operationGuide.configure({ steps: getActivityGuideSteps() });
+  configuredGuideKey = key;
+}
+
+async function initOperationGuide() {
+  try {
+    await import("./shared-components-loader.js");
+    const sharedGuide = await window.EdCloudOperationGuideReady;
+    if (!sharedGuide?.mount) return;
+    operationGuide = sharedGuide.mount({
+      guideId: "math-y4-smart-geometry-lab",
+      language: guideLanguage(),
+      soundEnabled: state.sound,
+      dockOffset: { right: 16, bottom: 20, mobileRight: 10, mobileBottom: 20 },
+      steps: getActivityGuideSteps()
+    });
+    configuredGuideKey = guideStepKey();
+    operationGuide.addEventListener("guide-step-changed", event => {
+      const { step } = event.detail;
+      els.stage.dataset.volumeGuideFocus = step === "volume-length" ? "length" : step === "volume-width-height" ? "width-height" : "";
+    });
+    operationGuide.addEventListener("guide-closed", event => {
+      delete els.stage.dataset.volumeGuideFocus;
+      if (event.detail.reason === "escape" &&
+          (document.activeElement === document.body || document.activeElement === operationGuide)) {
+        operationGuide.shadowRoot?.querySelector(".actor-button")?.focus({ preventScroll: true });
+      }
+    });
+  } catch (error) {
+    console.warn("Shared operation guide failed to initialize.", error);
+  }
+}
+
 function applyStaticLanguage() {
   document.documentElement.lang = state.lang === "zh" ? "zh-Hans" : state.lang;
   document.querySelectorAll("[data-i18n]").forEach(node => {
@@ -351,13 +498,6 @@ function setChallenge(title, subtitle) {
 function setSummary(html, type = "neutral") {
   els.summary.className = "feedback " + type;
   els.summary.innerHTML = html;
-}
-
-function renderGuide() {
-  const steps = GUIDES[state.activity] || [];
-  els.guide.innerHTML = "<div class=\"tool-guide-title\">🖐 " + tr("howTo") + "</div><div class=\"tool-guide-steps\">" +
-    steps.map((step, index) => "<div class=\"tool-guide-step\"><b>" + (index + 1) + "</b><span>" + loc(step) + "</span></div>").join("") +
-    "</div>";
 }
 
 function rangeControl(id, label, min, max, step, value, unit = "") {
@@ -515,7 +655,6 @@ function randomizeCurrent() {
 
 function renderTool() {
   updateMeta();
-  renderGuide();
   const renderers = {
     shapeExplorer: renderShapeExplorer,
     netBuilder: renderNetBuilder,
@@ -534,6 +673,7 @@ function renderTool() {
     circleLab: renderCircleLab
   };
   renderers[state.activity]();
+  refreshOperationGuideSteps();
 }
 
 function shapeSvg(shape, rotation, property = 0) {
@@ -1528,7 +1668,7 @@ function renderAngleLab() {
     metric(loc(ml("Jenis", "类型", "Type")), angleType(t.angle)) +
     "</div></div>";
   const presets = isConstruction ? [50, 90, 108] : [30, 45, 90, 120, 150];
-  els.controls.innerHTML = "<div class=\"choice-row\">" + presets.map(value => "<button type=\"button\" class=\"choice-chip" + ((isConstruction ? t.target : t.angle) === value ? " active" : "") + "\" data-angle-preset=\"" + value + "\">" + value + "°</button>").join("") + "</div><div class=\"range-grid\" style=\"margin-top:10px\">" + rangeControl("angleRange", isConstruction ? tr("actual") : tr("angle"), 0, 180, 1, t.angle, "°") + "</div><div class=\"board-actions\"><button type=\"button\" class=\"secondary-button compact\" id=\"angleMinus1\">−1°</button><button type=\"button\" class=\"primary-button compact\" id=\"anglePlus1\">+1°</button>" + randomButton() + "</div>";
+  els.controls.innerHTML = "<div class=\"choice-row\">" + presets.map(value => "<button type=\"button\" class=\"choice-chip" + ((isConstruction ? t.target : t.angle) === value ? " active" : "") + "\" data-angle-preset=\"" + value + "\">" + value + "°</button>").join("") + "</div><div class=\"range-grid\" style=\"margin-top:10px\">" + rangeControl("angleRange", isConstruction ? tr("actual") : tr("angle"), 0, 180, 1, t.angle, "°") + "</div><div class=\"board-actions\"><div id=\"angleAdjustment\" class=\"angle-adjustment\"><button type=\"button\" class=\"secondary-button compact\" id=\"angleMinus1\">−1°</button><button type=\"button\" class=\"primary-button compact\" id=\"anglePlus1\">+1°</button></div>" + randomButton() + "</div>";
   if (isConstruction) {
     setSummary(difference === 0
       ? "✓ " + loc(ml("Jejari anda tepat pada sudut sasaran.", "你的射线正好落在目标角度。", "Your ray is exactly on the target angle."))
@@ -1591,7 +1731,7 @@ function lineDiagram(t) {
   const sweep = relation.signed >= 0 ? 0 : 1;
   const angleMark = relation.type === "parallel"
     ? ""
-    : "<path id=\"lineAngleArc\" data-start-angle=\"" + arcStartAngle + "\" data-end-angle=\"" + arcEndAngle + "\" d=\"M" + arcStart[0].toFixed(1) + " " + arcStart[1].toFixed(1) + " A45 45 0 0 " + sweep + " " + arcEnd[0].toFixed(1) + " " + arcEnd[1].toFixed(1) + "\" fill=\"none\" stroke=\"#ffbd3f\" stroke-width=\"7\" stroke-linecap=\"round\"/><text class=\"diagram-label accent angle-between-label\" x=\"" + arcLabel[0].toFixed(1) + "\" y=\"" + arcLabel[1].toFixed(1) + "\" text-anchor=\"middle\">" + relation.angle + "°</text>";
+    : "<g id=\"lineAngleReading\"><path id=\"lineAngleArc\" data-start-angle=\"" + arcStartAngle + "\" data-end-angle=\"" + arcEndAngle + "\" d=\"M" + arcStart[0].toFixed(1) + " " + arcStart[1].toFixed(1) + " A45 45 0 0 " + sweep + " " + arcEnd[0].toFixed(1) + " " + arcEnd[1].toFixed(1) + "\" fill=\"none\" stroke=\"#ffbd3f\" stroke-width=\"7\" stroke-linecap=\"round\"/><text class=\"diagram-label accent angle-between-label\" x=\"" + arcLabel[0].toFixed(1) + "\" y=\"" + arcLabel[1].toFixed(1) + "\" text-anchor=\"middle\">" + relation.angle + "°</text></g>";
   const markup = "<line x1=\"" + a[0] + "\" y1=\"" + a[1] + "\" x2=\"" + a[2] + "\" y2=\"" + a[3] + "\" stroke=\"#0d806b\" stroke-width=\"8\" stroke-linecap=\"round\"/><line x1=\"" + b[0] + "\" y1=\"" + b[1] + "\" x2=\"" + b[2] + "\" y2=\"" + b[3] + "\" stroke=\"#8062c6\" stroke-width=\"8\" stroke-linecap=\"round\"/>" + angleMark + "<text class=\"diagram-label accent\" x=\"" + (aHandle[2] + 17).toFixed(1) + "\" y=\"" + (aHandle[3] - 17).toFixed(1) + "\">A · " + t.angleA + "°</text><text class=\"diagram-label\" x=\"" + (bHandle[2] + 17).toFixed(1) + "\" y=\"" + (bHandle[3] - 17).toFixed(1) + "\">B · " + t.angleB + "°</text><circle class=\"line-drag-handle handle-a\" data-line-handle=\"A\" cx=\"" + aHandle[2] + "\" cy=\"" + aHandle[3] + "\" r=\"14\"/><circle class=\"line-drag-handle handle-b\" data-line-handle=\"B\" cx=\"" + bHandle[2] + "\" cy=\"" + bHandle[3] + "\" r=\"14\"/>" + (relation.type === "parallel" ? "" : "<circle cx=\"320\" cy=\"150\" r=\"8\" fill=\"#ffbd3f\" stroke=\"#6d4a1e\" stroke-width=\"3\"/>");
   return { markup, relation };
 }
@@ -1657,7 +1797,7 @@ function renderLineLab() {
   const { markup, relation } = lineDiagram(t);
   setChallenge(loc(relation.label), loc(ml("Seret pemegang A atau B pada rajah, atau gunakan butang pantas.", "直接拖动图中的 A 或 B 控制点，也可使用快捷按钮。", "Drag handle A or B on the diagram, or use a quick button.")));
   els.stage.innerHTML = "<div class=\"stage-stack\"><svg id=\"lineBoard\" class=\"line-lab-svg draggable-board\" viewBox=\"0 0 640 300\">" + markup + "</svg><div class=\"metric-row\">" + metric("A", t.angleA + "°") + metric("B", t.angleB + "°") + metric(loc(ml("Sudut terkecil", "较小夹角", "Smaller angle")), relation.angle + "°", true) + "</div></div>";
-  els.controls.innerHTML = "<div class=\"range-grid\">" + rangeControl("lineA", loc(ml("Putaran garisan A", "直线 A 旋转", "Line A rotation")), 0, 179, 1, t.angleA, "°") + rangeControl("lineB", loc(ml("Putaran garisan B", "直线 B 旋转", "Line B rotation")), 0, 179, 1, t.angleB, "°") + "</div><div class=\"board-actions\"><button id=\"snapParallel\" class=\"secondary-button compact\" type=\"button\">∥ " + loc(ml("Selari", "平行", "Parallel")) + "</button><button id=\"snapPerpendicular\" class=\"secondary-button compact\" type=\"button\">⊥ " + loc(ml("Serenjang", "垂直", "Perpendicular")) + "</button>" + randomButton() + "</div>";
+  els.controls.innerHTML = "<div class=\"range-grid\">" + rangeControl("lineA", loc(ml("Putaran garisan A", "直线 A 旋转", "Line A rotation")), 0, 179, 1, t.angleA, "°") + rangeControl("lineB", loc(ml("Putaran garisan B", "直线 B 旋转", "Line B rotation")), 0, 179, 1, t.angleB, "°") + "</div><div class=\"board-actions\"><div id=\"lineRelationshipButtons\" class=\"choice-row\"><button id=\"snapParallel\" class=\"secondary-button compact\" type=\"button\">∥ " + loc(ml("Selari", "平行", "Parallel")) + "</button><button id=\"snapPerpendicular\" class=\"secondary-button compact\" type=\"button\">⊥ " + loc(ml("Serenjang", "垂直", "Perpendicular")) + "</button></div>" + randomButton() + "</div>";
   setSummary(loc(relation.label) + (relation.type === "intersect" ? " · " + loc(ml("Sudut terkecil", "较小夹角", "Smaller angle")) + " " + relation.angle + "°" : ""), relation.type === "perpendicular" || relation.type === "parallel" ? "success" : "neutral");
   document.querySelector("#lineA").addEventListener("input", event => { t.angleA = Number(event.target.value); renderTool(); });
   document.querySelector("#lineB").addEventListener("input", event => { t.angleB = Number(event.target.value); renderTool(); });
@@ -1785,7 +1925,7 @@ function renderVolumeLab() {
   const heightLabel = loc(ml("Tinggi · ", "高 · ", "Height · ")) + t.height + loc(ml(" lapisan", " 层", " layers"));
   const dimensionOverlay = guide("length-guide", lengthStart, lengthEnd, lengthLabel, 0, 25) + guide("width-guide", widthStart, widthEnd, widthLabel, 0, 25) + guide("height-guide", heightTop, heightBottom, heightLabel, 64, 5);
   setChallenge(volume + " " + loc(ml("blok unit", "个单位积木", "unit blocks")) + " = " + volume + " cm³", loc(ml("Setiap blok ialah kubus 1 cm × 1 cm × 1 cm.", "每个积木都是 1 cm × 1 cm × 1 cm 的正方体。", "Each block is a 1 cm × 1 cm × 1 cm cube.")));
-  els.stage.innerHTML = "<div class=\"stage-stack\"><div class=\"unit-blocks\"><svg class=\"iso-svg volume-svg\" viewBox=\"0 0 640 350\">" + cubes.join("") + dimensionOverlay + "</svg></div><div class=\"metric-row\">" + metric(loc(ml("Sebaris (panjang)", "每排（长）", "One row (length)")), t.length + loc(ml(" blok", " 个", " blocks"))) + metric(loc(ml("Selajur (lebar)", "每列（宽）", "One column (width)")), t.width + loc(ml(" blok", " 个", " blocks"))) + metric(loc(ml("Lapisan (tinggi)", "层数（高）", "Layers (height)")), t.height + loc(ml(" lapisan", " 层", " layers"))) + "</div></div>";
+  els.stage.innerHTML = "<div class=\"stage-stack\"><div class=\"unit-blocks\"><svg class=\"iso-svg volume-svg\" viewBox=\"0 0 640 350\">" + cubes.join("") + dimensionOverlay + "</svg></div><div id=\"volumeMetrics\" class=\"metric-row\">" + metric(loc(ml("Sebaris (panjang)", "每排（长）", "One row (length)")), t.length + loc(ml(" blok", " 个", " blocks"))) + "<div id=\"volumeWidthHeight\">" + metric(loc(ml("Selajur (lebar)", "每列（宽）", "One column (width)")), t.width + loc(ml(" blok", " 个", " blocks"))) + metric(loc(ml("Lapisan (tinggi)", "层数（高）", "Layers (height)")), t.height + loc(ml(" lapisan", " 层", " layers"))) + "</div></div></div>";
   els.controls.innerHTML = "<div class=\"range-grid\">" + rangeControl("volLength", tr("length"), 1, 6, 1, t.length) + rangeControl("volWidth", tr("width"), 1, 5, 1, t.width) + rangeControl("volHeight", tr("height"), 1, 4, 1, t.height) + "</div><div class=\"board-actions\">" + randomButton() + "</div>";
   setSummary(t.length + " " + loc(ml("sebaris", "每排", "per row")) + " × " + t.width + " " + loc(ml("selajur", "每列", "per column")) + " × " + t.height + " " + loc(ml("lapisan", "层", "layers")) + " = <strong>" + volume + " cm³</strong>");
   [["#volLength","length"],["#volWidth","width"],["#volHeight","height"]].forEach(item => document.querySelector(item[0]).addEventListener("input", event => { t[item[1]] = Number(event.target.value); renderTool(); }));
@@ -2040,6 +2180,7 @@ els.useTeacher.addEventListener("click", applyTeacherSettings);
 
 document.querySelectorAll("[data-lang]").forEach(button => button.addEventListener("click", () => {
   state.lang = button.dataset.lang;
+  operationGuide?.setLanguage(guideLanguage());
   applyStaticLanguage();
   refreshNavigation({ keepActivity: true, keepTool: true });
   renderTool();
@@ -2047,6 +2188,7 @@ document.querySelectorAll("[data-lang]").forEach(button => button.addEventListen
 
 els.sound.addEventListener("click", () => {
   state.sound = !state.sound;
+  operationGuide?.setSoundEnabled(state.sound);
   els.sound.setAttribute("aria-pressed", String(state.sound));
   els.sound.querySelector("span:first-child").textContent = state.sound ? "🔊" : "🔇";
   applyStaticLanguage();
@@ -2093,3 +2235,4 @@ if (configuredGrade) document.body.classList.add("fixed-grade");
 applyStaticLanguage();
 refreshNavigation();
 renderTool();
+void initOperationGuide();
